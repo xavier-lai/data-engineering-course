@@ -112,10 +112,3 @@ module "budget" {
 
   depends_on = [google_project_service.apis]
 }
-
-# dataset_teacher was created by hand before Terraform: adopt it, do not recreate it.
-# Safe to delete once applied.
-import {
-  to = module.bigquery.google_bigquery_dataset.teacher
-  id = "projects/${var.project_id}/datasets/${var.teacher_dataset_id}"
-}
