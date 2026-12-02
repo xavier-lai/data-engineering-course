@@ -28,15 +28,19 @@ def execute_query_against_db(
         RuntimeError: If query execution fails.
     """
 
-    service_account_fp = settings.service_account_fp
-
-    if not service_account_fp:
-        raise ValueError("SERVICE_ACCOUNT_FP environment variable must be set")
-
-    credentials = service_account.Credentials.from_service_account_file(
-        service_account_fp
-    )
-    client = bigquery.Client(credentials=credentials)
+    # Always a service account, never a personal user:
+    # - locally: the key file given in service_account_fp
+    # - on Cloud Run: no key file, the service account attached to the service is used
+    #   automatically (Application Default Credentials)
+    if settings.service_account_fp:
+        credentials = service_account.Credentials.from_service_account_file(
+            settings.service_account_fp
+        )
+        client = bigquery.Client(
+            project=settings.gcp_project_id, credentials=credentials
+        )
+    else:
+        client = bigquery.Client(project=settings.gcp_project_id)
 
     job_config = bigquery.QueryJobConfig(query_parameters=query_params or [])
 

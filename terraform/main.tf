@@ -49,6 +49,7 @@ module "bigquery" {
   location      = var.dataset_location
   group_indices = local.group_indices
 
+  teacher_dataset_id         = var.teacher_dataset_id
   delete_contents_on_destroy = var.delete_data_on_destroy
 
   depends_on = [google_project_service.apis]
@@ -76,6 +77,9 @@ module "iam" {
   secret_ids     = module.cloud_run.secret_ids
   access_enabled = var.enable_group_access
   td3_enabled    = var.enable_td3
+
+  teacher_dataset_id = module.bigquery.teacher_dataset_id
+  teacher_secret_id  = module.cloud_run.teacher_secret_id
 
   billing_account_id      = var.billing_account_id
   cutoff_enabled          = local.cutoff_enabled
@@ -107,4 +111,11 @@ module "budget" {
   killer_service_account_email = module.iam.killer_service_account_email
 
   depends_on = [google_project_service.apis]
+}
+
+# dataset_teacher was created by hand before Terraform: adopt it, do not recreate it.
+# Safe to delete once applied.
+import {
+  to = module.bigquery.google_bigquery_dataset.teacher
+  id = "projects/${var.project_id}/datasets/${var.teacher_dataset_id}"
 }

@@ -150,6 +150,36 @@ resource "google_secret_manager_secret_iam_member" "sa_accessor" {
   member    = "serviceAccount:${google_service_account.group[each.key].email}"
 }
 
+# ---------------------------------------------------------------- teacher (end-to-end tests)
+
+# Same rights as a group service account, but on the teacher dataset and teacher secret only.
+# Not affected by enable_group_access / enable_td3: it is not a student identity.
+resource "google_service_account" "teacher" {
+  project      = var.project_id
+  account_id   = "ur2-teacher"
+  display_name = "UR2 teacher service account"
+}
+
+resource "google_project_iam_member" "teacher_job_user" {
+  project = var.project_id
+  role    = "roles/bigquery.jobUser"
+  member  = "serviceAccount:${google_service_account.teacher.email}"
+}
+
+resource "google_bigquery_dataset_iam_member" "teacher_owner" {
+  project    = var.project_id
+  dataset_id = var.teacher_dataset_id
+  role       = "roles/bigquery.dataOwner"
+  member     = "serviceAccount:${google_service_account.teacher.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "teacher_accessor" {
+  project   = var.project_id
+  secret_id = var.teacher_secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.teacher.email}"
+}
+
 # ---------------------------------------------------------------- budget kill switch
 
 resource "google_service_account" "budget_killer" {

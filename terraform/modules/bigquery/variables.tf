@@ -17,3 +17,8 @@ variable "delete_contents_on_destroy" {
   type        = bool
   default     = false
 }
+
+variable "teacher_dataset_id" {
+  description = "Teacher dataset id."
+  type        = string
+}

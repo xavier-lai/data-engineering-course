@@ -64,3 +64,13 @@ variable "td3_enabled" {
   type        = bool
   default     = true
 }
+
+variable "teacher_dataset_id" {
+  description = "Existing BigQuery dataset for the teacher service account."
+  type        = string
+}
+
+variable "teacher_secret_id" {
+  description = "Teacher API token secret id."
+  type        = string
+}

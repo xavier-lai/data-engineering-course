@@ -126,3 +126,9 @@ variable "enable_td3" {
   type        = bool
   default     = false
 }
+
+variable "teacher_dataset_id" {
+  description = "Teacher BigQuery dataset (reference data, end-to-end tests). It already exists: it is imported."
+  type        = string
+  default     = "dataset_teacher"
+}

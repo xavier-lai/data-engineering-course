@@ -14,3 +14,8 @@ output "killer_service_account_email" {
     google_storage_bucket_iam_member.budget_killer_src_reader,
   ]
 }
+
+output "teacher_service_account_email" {
+  description = "Teacher service account email."
+  value       = google_service_account.teacher.email
+}

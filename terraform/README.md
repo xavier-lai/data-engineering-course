@@ -9,6 +9,7 @@ All commands below run from this `terraform/` directory.
 |---|---|---|
 | TD1 / TD2 (BigQuery) | dataset `dataset_group_<n>`, service account `ur2-group-<n>` | group: `bigquery.jobUser`, `browser`, `bigquery.dataViewer` on its dataset. Service account: `bigquery.jobUser`, `bigquery.dataOwner` on its dataset |
 | TD3 (Docker + Cloud Run) | Artifact Registry repo `group-<n>`, empty secret `group-<n>-api-token` | group: `run.admin`, `serviceusage.serviceUsageConsumer`, `logging.viewer`, push on its repo, add a version to its secret, `serviceAccountUser` on its service account. Service account: read its secret |
+| Teacher (end-to-end tests) | Artifact Registry repo `teacher`, empty secret `teacher-api-token` (no role for students: owners only), service account `ur2-teacher` | service account: `bigquery.jobUser`, `bigquery.dataOwner` on `dataset_teacher` (also managed here), read `teacher-api-token` |
 | Cost safety | budgets (whole project 5, Cloud Run 2), kill switch | see [Cost safety](#cost-safety) |
 
 TD3 roles are **off by default**. Terraform does not create service account keys.
@@ -51,6 +52,12 @@ make disable-td3       # remove the TD3 roles
 make clean-cloud-run   # delete the services students deployed (asks first)
 ```
 
+### Teacher secret
+
+```bash
+printf 'my-token' | gcloud secrets versions add teacher-api-token --data-file=- --project ai-technologies-ur2
+```
+
 ### 5. End of the course
 
 ```bash
@@ -59,8 +66,7 @@ make destroy
 
 Asks before deleting students' Cloud Run services, then deletes everything Terraform manages,
 **student data included** (datasets and tables, repos and images, secrets, service accounts,
-IAM, budgets, kill switch). Kept: enabled APIs, the Terraform state bucket, `dataset_teacher`
-(not managed here).
+IAM, budgets, kill switch; this includes the `teacher` repo, its images, `teacher-api-token` and the `dataset_teacher` table). Kept: enabled APIs, the Terraform state bucket.
 
 ### Emergency
 

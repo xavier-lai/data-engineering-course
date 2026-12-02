@@ -42,3 +42,24 @@ resource "google_secret_manager_secret" "api_token" {
     auto {}
   }
 }
+
+# Teacher repository: no IAM binding is granted on it (see the iam module), so only project
+# owners can use it. `make docker-push` pushes here by default. Images are kept (no cleanup).
+resource "google_artifact_registry_repository" "teacher" {
+  project       = var.project_id
+  location      = var.region
+  repository_id = "teacher"
+  format        = "DOCKER"
+  description   = "Teacher images, not shared with students"
+}
+
+# Teacher API token container: no IAM binding is granted on it, so only project owners can read
+# or write it. Terraform creates NO version: add the value yourself (see README).
+resource "google_secret_manager_secret" "teacher_api_token" {
+  project   = var.project_id
+  secret_id = "teacher-api-token"
+
+  replication {
+    auto {}
+  }
+}
