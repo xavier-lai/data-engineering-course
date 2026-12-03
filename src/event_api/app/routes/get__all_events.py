@@ -1,33 +1,30 @@
-from typing import Dict, List, Optional
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Query
+from google.cloud import bigquery
 
-from ..db._config import DB_TABLE
-from ..db.fetch_events import execute_query_against_db
-from .pagination import paginate
+from .pagination import fetch_page
 from .security import check_token
 
 router = APIRouter()
 
 
 @router.get("/events", tags=["Events"])
-@paginate(page_size=10)
 async def get_all_events(
     token: str,
-    city: Optional[str] = Query(default=None, description="Filter events by city"),
+    city: Optional[str] = Query(
+        default=None, description="Filter events by city (case-insensitive)"
+    ),
+    page: int = Query(default=1, ge=1, description="Page number"),
 ):
     """
-    Endpoint to fetch all events from the BigQuery table with optional city filtering.
+    Fetch events from the BigQuery table, optionally filtered by city.
     """
     check_token(token)
-    query = f"SELECT * FROM `{DB_TABLE}`"
 
-    try:
-        events_df = execute_query_against_db(query)
+    where, params = "", []
+    if city:
+        where = "WHERE LOWER(city) = LOWER(@city)"
+        params.append(bigquery.ScalarQueryParameter("city", "STRING", city))
 
-        if city:
-            events_df = events_df[events_df["city"] == city]
-
-        return events_df
-    except RuntimeError as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching events: {e}")
+    return fetch_page(where, params, page)
