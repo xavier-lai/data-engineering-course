@@ -1,64 +1,67 @@
-from typing import Optional, Tuple
+from datetime import date
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
+from google.cloud import bigquery
 
-from ..db._config import DB_TABLE
-from ..db.fetch_events import execute_query_against_db
-from .pagination import paginate
+from .pagination import fetch_page
 from .security import check_token
 
 router = APIRouter()
 
 
 @router.get("/events/search", tags=["Events"])
-@paginate(page_size=10)
 async def search_events(
     token: str,
     artistName: Optional[str] = Query(
-        default=None, description="Filter events by artist name"
+        default=None,
+        description="Filter events by artist name (contains, case-insensitive)",
     ),
     venueName: Optional[str] = Query(
-        default=None, description="Filter events by venue name"
+        default=None,
+        description="Filter events by venue name (contains, case-insensitive)",
     ),
-    date_range: Optional[Tuple[str, str]] = Query(
-        default=None, description="Date range in 'YYYY-MM-DD,YYYY-MM-DD'"
+    date_range: Optional[str] = Query(
+        default=None, description="Date range 'YYYY-MM-DD,YYYY-MM-DD'"
     ),
-    city: Optional[str] = Query(default=None, description="Filter events by city"),
+    city: Optional[str] = Query(
+        default=None, description="Filter events by city (contains, case-insensitive)"
+    ),
+    page: int = Query(default=1, ge=1, description="Page number"),
 ):
     """
     Search for events by artist name, venue name, date range, and city.
-    Filters are applied directly in the SQL query for better performance.
+
+    The filters are applied in BigQuery. Values are sent as query parameters, never
+    written into the SQL text, so they cannot change the query (no SQL injection).
     """
     check_token(token)
-    try:
-        # Construct SQL query with filters
-        conditions = []
-        if artistName:
-            conditions.append(f"LOWER(artist_name) LIKE LOWER('%{artistName}%')")
-        if venueName:
-            conditions.append(f"LOWER(venue_name) LIKE LOWER('%{venueName}%')")
-        if date_range:
-            try:
-                start_date, end_date = map(lambda x: x.strip(), date_range.split(","))
-                conditions.append(f"event_date BETWEEN '{start_date}' AND '{end_date}'")
-            except ValueError:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Invalid date_range format. Use 'YYYY-MM-DD,YYYY-MM-DD'.",
-                )
-        if city:
-            conditions.append(f"LOWER(city) LIKE LOWER('%{city}%')")
 
-        # Combine conditions into WHERE clause
-        where_clause = " AND ".join(conditions)
-        query = f"SELECT * FROM `{DB_TABLE}`"
-        if where_clause:
-            query += f" WHERE {where_clause}"
+    # The SQL fragments below are constants; only the @parameters carry user input.
+    # STRPOS (not LIKE) so that "%" and "_" typed by the user are plain characters.
+    conditions, params = [], []
+    for value, name, column in (
+        (artistName, "artist_name", "artist_name"),
+        (venueName, "venue_name", "venue_name"),
+        (city, "city", "city"),
+    ):
+        if value:
+            conditions.append(f"STRPOS(LOWER({column}), LOWER(@{name})) > 0")
+            params.append(bigquery.ScalarQueryParameter(name, "STRING", value))
 
-        # Fetch events from BigQuery
-        events_df = execute_query_against_db(query)
+    if date_range:
+        try:
+            start_date, end_date = (
+                date.fromisoformat(part.strip()) for part in date_range.split(",")
+            )
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid date_range format. Use 'YYYY-MM-DD,YYYY-MM-DD'.",
+            )
+        conditions.append("DATE(starts_at) BETWEEN @start_date AND @end_date")
+        params.append(bigquery.ScalarQueryParameter("start_date", "DATE", start_date))
+        params.append(bigquery.ScalarQueryParameter("end_date", "DATE", end_date))
 
-        # Return the filtered DataFrame (pagination handled by the decorator)
-        return events_df
-    except RuntimeError as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching events: {e}")
+    where = "WHERE " + " AND ".join(conditions) if conditions else ""
+    return fetch_page(where, params, page)

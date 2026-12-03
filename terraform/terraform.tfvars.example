@@ -4,3 +4,17 @@ project_id       = "ai-technologies-ur2"
 dataset_location = "europe-west1"
 group_count      = 5
 group_domain     = "googlegroups.com"
+
+# Budgets and kill switch (optional: without billing_account_id none of them exists)
+# billing_account_id         = "XXXXXX-XXXXXX-XXXXXX"
+# budget_alert_emails        = ["you@example.com"]
+# budget_amount              = 5     # whole project
+# cloud_run_budget_amount    = 2     # Cloud Run only
+# budget_currency            = "EUR"
+# disable_billing_at_percent = 100   # null to disable the billing cut-off
+# delete_services_at_percent = 75    # optional: delete Cloud Run services first
+# cutoff_dry_run             = true  # test: log only
+
+# Access switches (prefer the make targets: make enable-td3, make cut-access)
+# enable_td3          = true   # TD3 roles (Cloud Run, Artifact Registry, Secret Manager). Default: false
+# enable_group_access = false  # remove ALL roles of student groups and service accounts. Default: true

@@ -19,11 +19,17 @@ Dependencies are managed with [uv](https://docs.astral.sh/uv/).
 uv sync
 ```
 
-Copy `.env.example` to `.env` and fill in the values (GCP project, BigQuery
-dataset/table, service account key path, API token, ...):
+Copy `.env.example` to `.env` and fill in the values (scraper bucket, GCP project,
+BigQuery dataset, service account key path):
 
 ```bash
 cp .env.example .env
+```
+
+The API has its own env file (BigQuery table, API token, optional key path):
+
+```bash
+cp src/event_api/.env.example src/event_api/.env
 ```
 
 ## Running
@@ -54,7 +60,8 @@ make upload
 ### API
 
 ```bash
-uv run fastapi dev src/event_api/app/main.py
-# or
+cd src/event_api
 make api
 ```
+
+Docker commands (build and push to Artifact Registry) are in `src/event_api/Makefile`.

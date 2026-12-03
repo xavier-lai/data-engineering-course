@@ -1,0 +1,16 @@
+# Fichiers exclus du contexte envoyé à Docker : ils ne doivent jamais finir dans l'image.
+
+# Secrets
+.env
+.env.*
+*.json
+
+# Fichiers Python générés
+__pycache__/
+*.pyc
+
+# Inutiles dans l'image
+README.md
+Dockerfile
+.dockerignore
+Makefile

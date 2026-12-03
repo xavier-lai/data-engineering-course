@@ -1,0 +1,10 @@
+# Dépendances de l'API uniquement (versions identiques à uv.lock du projet).
+fastapi==0.115.14
+uvicorn==0.53.0
+pydantic==2.13.5
+pydantic-settings==2.15.0
+pandas==2.3.3
+google-cloud-bigquery==3.45.2
+# Nécessaires à result.to_dataframe() de BigQuery
+db-dtypes==1.7.1
+pyarrow==25.0.1
