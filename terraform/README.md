@@ -8,7 +8,7 @@ All commands below run from this `terraform/` directory.
 | Course part | Resources per group | Roles granted |
 |---|---|---|
 | TD1 / TD2 (BigQuery) | dataset `dataset_group_<n>`, service account `ur2-group-<n>` | group: `bigquery.jobUser`, `browser`, `bigquery.dataViewer` on its dataset. Service account: `bigquery.jobUser`, `bigquery.dataOwner` on its dataset |
-| TD3 (Docker + Cloud Run) | Artifact Registry repo `group-<n>`, empty secret `group-<n>-api-token` | group: `run.admin`, `serviceusage.serviceUsageConsumer`, `logging.viewer`, push on its repo, add a version to its secret, `serviceAccountUser` on its service account. Service account: read its secret |
+| TD3 (Docker + Cloud Run) | Artifact Registry repo `group-<n>`, empty secret `group-<n>-api-token` | group: `run.admin`, `serviceusage.serviceUsageConsumer`, `logging.viewer`, push on its repo (custom role `artifactRegistryLister` on the project so the console lists repos: names only), view / read / add a version to its secret (`secretmanager.viewer` on all secrets for the console list: names only), `serviceAccountUser` on its service account. Service account: read its secret |
 | Teacher (end-to-end tests) | Artifact Registry repo `teacher`, empty secret `teacher-api-token` (no role for students: owners only), service account `ur2-teacher` | service account: `bigquery.jobUser`, `bigquery.dataOwner` on `dataset_teacher` (also managed here), read `teacher-api-token` |
 | Cost safety | budgets (whole project 5, Cloud Run 2), kill switch | see [Cost safety](#cost-safety) |
 

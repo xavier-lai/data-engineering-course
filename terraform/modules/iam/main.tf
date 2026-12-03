@@ -128,6 +128,26 @@ resource "google_artifact_registry_repository_iam_member" "group_writer" {
   member     = "group:${var.group_emails[each.key]}"
 }
 
+# The console lists repositories with a project-level permission. artifactregistry.reader at
+# project level would give access to the content of ALL repositories (teacher included), so this
+# custom role only allows listing them: names, never images. Images stay readable on the
+# group's own repository only.
+resource "google_project_iam_custom_role" "artifact_registry_lister" {
+  project     = var.project_id
+  role_id     = "artifactRegistryLister"
+  title       = "Artifact Registry repository lister"
+  description = "List Artifact Registry repositories (names only, no access to images)."
+  permissions = ["artifactregistry.repositories.list"]
+}
+
+resource "google_project_iam_member" "group_registry_lister" {
+  for_each = local.td3_enabled ? var.group_emails : {}
+
+  project = var.project_id
+  role    = google_project_iam_custom_role.artifact_registry_lister.name
+  member  = "group:${each.value}"
+}
+
 # ---------------------------------------------------------------- Secret Manager
 
 # Students group: can add a version to its own secret (cannot read it back).
@@ -138,6 +158,36 @@ resource "google_secret_manager_secret_iam_member" "group_version_adder" {
   secret_id = each.value
   role      = "roles/secretmanager.secretVersionAdder"
   member    = "group:${var.group_emails[each.key]}"
+}
+
+# Students group: can see its own secret and read its value (the token they chose).
+resource "google_secret_manager_secret_iam_member" "group_secret_viewer" {
+  for_each = local.td3_secret_ids
+
+  project   = var.project_id
+  secret_id = each.value
+  role      = "roles/secretmanager.viewer"
+  member    = "group:${var.group_emails[each.key]}"
+}
+
+resource "google_secret_manager_secret_iam_member" "group_secret_accessor" {
+  for_each = local.td3_secret_ids
+
+  project   = var.project_id
+  secret_id = each.value
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "group:${var.group_emails[each.key]}"
+}
+
+# The console lists secrets with a project-level permission: without it the Secret Manager page
+# is empty. This shows the NAMES and metadata of all secrets (teacher-api-token included), never
+# their values: values stay readable on the group's own secret only.
+resource "google_project_iam_member" "group_secret_lister" {
+  for_each = local.td3_enabled ? var.group_emails : {}
+
+  project = var.project_id
+  role    = "roles/secretmanager.viewer"
+  member  = "group:${each.value}"
 }
 
 # Group service account (the Cloud Run runtime identity): can read its own secret only.
